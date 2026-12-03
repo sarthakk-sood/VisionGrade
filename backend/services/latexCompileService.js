@@ -12,8 +12,8 @@ const execFileAsync = promisify(execFile);
 const LATEX_ONLINE_URL = process.env.LATEX_COMPILE_URL || 'https://latexonline.cc/compile';
 const LATEX_COMPILE_MODE = (process.env.LATEX_COMPILE_MODE || 'online').toLowerCase();
 
-/** Below this size, send LaTeX inline; above it, upload to Cloudinary and compile by URL. */
-const INLINE_TEX_CHAR_LIMIT = 12_000;
+/** Keep GET URLs short enough for proxies; larger documents compile from Cloudinary. */
+const INLINE_URL_CHAR_LIMIT = 4_000;
 
 const TECTONIC_CANDIDATES = [
   process.env.TECTONIC_PATH,
@@ -73,7 +73,7 @@ const compileLatexOnline = async (texContent, basename) => {
   try {
     const params = { command: 'pdflatex' };
 
-    if (texContent.length <= INLINE_TEX_CHAR_LIMIT) {
+    if (encodeURIComponent(texContent).length <= INLINE_URL_CHAR_LIMIT) {
       params.text = texContent;
     } else {
       uploaded = await uploadTexForCompile(texContent, basename);
