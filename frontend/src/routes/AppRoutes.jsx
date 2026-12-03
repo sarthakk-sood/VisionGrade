@@ -16,18 +16,18 @@ import UploadAnswerSheet  from '../pages/Module2/UploadAnswerSheet';
 import AnswerMapping      from '../pages/Module2/AnswerMapping';
 import EvaluationPage     from '../pages/Module2/EvaluationPage';
 import FinalReport        from '../pages/Module2/FinalReport';
+import { getActiveToken } from '../utils/authToken';
 
 /** Only renders for unauthenticated users — redirects to dashboard if already logged in. */
 function PublicOnlyRoute({ element }) {
-  return localStorage.getItem('vg_token')
+  return getActiveToken()
     ? <Navigate to="/dashboard" replace />
     : element;
 }
 
-/** Only renders for authenticated users — redirects to login if no token.
- *  The backend 401 interceptor in api.js also clears stale tokens and hard-redirects. */
+/** Only renders for authenticated users with an unexpired token. */
 function ProtectedRoute({ element }) {
-  return localStorage.getItem('vg_token')
+  return getActiveToken()
     ? element
     : <Navigate to="/login" replace />;
 }

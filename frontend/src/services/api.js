@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { getActiveToken } from '../utils/authToken';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL || 'http://localhost:5001/api';
 
@@ -49,7 +50,12 @@ const LLM_BATCH_TIMEOUT = 10 * 60 * 1000;
 
 // ── Auth interceptor — attach JWT from localStorage automatically ─────────────
 api.interceptors.request.use((config) => {
-  const token = localStorage.getItem('vg_token');
+  const storedToken = localStorage.getItem('vg_token');
+  const token = getActiveToken();
+  if (storedToken && !token && !['/login', '/register'].includes(window.location.pathname)) {
+    window.location.replace('/login');
+    throw new axios.CanceledError('Session expired');
+  }
   if (token) config.headers.Authorization = `Bearer ${token}`;
   return config;
 });
@@ -58,11 +64,13 @@ api.interceptors.request.use((config) => {
 api.interceptors.response.use(
   (response) => response,
   (error) => {
-    if (error.response?.status === 401) {
+    const sentToken = error.config?.headers?.Authorization?.replace(/^Bearer /, '');
+    if (error.response?.status === 401 && sentToken && localStorage.getItem('vg_token') === sentToken) {
       // Clear the stale token and bounce to login
       localStorage.removeItem('vg_token');
+      localStorage.removeItem('vg_user');
       if (!window.location.pathname.includes('/login')) {
-        window.location.href = '/login';
+        window.location.replace('/login');
       }
     }
     return Promise.reject(error);
