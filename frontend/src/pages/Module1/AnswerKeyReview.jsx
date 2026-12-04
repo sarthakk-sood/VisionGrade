@@ -83,10 +83,10 @@ export default function AnswerKeyReview() {
   return (
     <div className={PAGE_BG}>
       <Navbar />
-      <div className="flex">
-        <Sidebar />
-        <PageContainer>
-          <div className="mx-auto max-w-5xl space-y-5 pb-12">
+      <PageContainer>
+        <div className="flex flex-col gap-6 lg:flex-row">
+          <Sidebar />
+          <div className="min-w-0 flex-1 space-y-5 pb-12">
             <div>
               <h1 className="text-2xl font-bold text-slate-900">Review Answer Key</h1>
               <p className="mt-1 text-sm text-slate-600">Answers and marking criteria are generated automatically. You can edit them before approval.</p>
@@ -158,8 +158,8 @@ export default function AnswerKeyReview() {
               <Button onClick={finalize} disabled={busy || !allApproved || hasUnsavedEdits || Boolean(draft?.finalized)}>Finalize approved exam</Button>
             </div>
           </div>
-        </PageContainer>
-      </div>
+        </div>
+      </PageContainer>
     </div>
   );
 }
