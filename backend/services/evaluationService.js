@@ -2,6 +2,7 @@ const OpenAI = require('openai');
 const { GoogleGenAI } = require('@google/genai');
 const {
   GEMINI_MODELS,
+  GROQ_VISION_MODEL,
   OPENROUTER_VISION_MODELS,
   getOpenRouter,
   hasOpenRouter,
@@ -24,16 +25,6 @@ const visionContent = (prompt, media) => [
     { type: 'image_url', image_url: { url: `data:${image.mimeType};base64,${image.base64}` } },
   ]),
 ];
-
-/**
- * Vision-capable Groq model used when Gemini vision fails or is rate-limited.
- * NOTE: as of writing, Groq only offers vision on Llama 4 Scout/Maverick, and
- * those are NOT enabled on every account/API key (some keys get a 404 "model
- * does not exist or you do not have access to it" even though the model is
- * real). If that happens for your key, Groq vision will always fail over to
- * OpenRouter — that's expected, not a bug, until Groq enables it for your key.
- */
-const GROQ_VISION_MODEL = process.env.GROQ_VISION_MODEL || 'meta-llama/llama-4-scout-17b-16e-instruct';
 
 let _groq = null;
 const getGroq = () => {
@@ -356,6 +347,7 @@ const callGeminiVision = async (questions, examInfo, sheetMedia) => {
 /** Fallback LLM: Groq vision model reads the same image if Gemini is unavailable. */
 const callGroqVision = async (questions, examInfo, sheetMedia) => {
   if (!sheetMedia?.images?.length) throw new Error('No rendered answer-sheet pages to send to Groq');
+  if (sheetMedia.images.length > 3) throw new Error('Groq vision accepts at most 3 images per request');
 
   const groq = getGroq();
   const prompt = `${VISION_SYSTEM_PROMPT}\n\n---\n\n${buildVisionUserPrompt(questions, examInfo)}`;

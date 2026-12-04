@@ -46,7 +46,7 @@ const LLM_BATCH_PAUSE_MS = process.env.LLM_BATCH_PAUSE_MS === undefined
 const OPENROUTER_MODEL = process.env.OPENROUTER_MODEL || 'openrouter/free';
 
 /** First model in the list is tried first; later ones are used if it 404s or hits its own rate limit. */
-const OPENROUTER_VISION_MODELS = (process.env.OPENROUTER_VISION_MODEL || 'nvidia/nemotron-nano-12b-v2-vl:free,google/gemma-4-26b-a4b-it:free')
+const OPENROUTER_VISION_MODELS = (process.env.OPENROUTER_VISION_MODEL || 'nvidia/nemotron-3.5-super-vl:free,google/gemma-4-26b-a4b-it:free')
   .split(',')
   .map((s) => s.trim())
   .filter(Boolean);
@@ -81,6 +81,7 @@ const hasOpenRouter = () =>
  * Override in .env — e.g. openai/gpt-oss-120b for higher quality.
  */
 const GROQ_MODEL = process.env.GROQ_MODEL || 'openai/gpt-oss-20b';
+const GROQ_VISION_MODEL = process.env.GROQ_VISION_MODEL || 'qwen/qwen3.8-27b';
 
 /** openai/gpt-oss-* on Groq spends completion tokens on internal reasoning before visible output. */
 const isReasoningGroqModel = (model = GROQ_MODEL) => /gpt-oss|qwen/i.test(model || '');
@@ -324,6 +325,7 @@ module.exports = {
   EVIDENCE_CHARS_PER_BATCH,
   MIN_EVIDENCE_CHARS_PER_TOPIC,
   GROQ_MODEL,
+  GROQ_VISION_MODEL,
   GEMINI_MODELS,
   OPENROUTER_MODEL,
   OPENROUTER_VISION_MODEL,
