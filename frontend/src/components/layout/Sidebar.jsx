@@ -33,6 +33,7 @@ const sections = [
       { label: 'Topics & Weightage',   to: '/module1/topics',       icon: PieChart       },
       { label: 'Generate Questions',   to: '/module1/generate',     icon: BrainCircuit   },
       { label: 'Review Questions',     to: '/module1/review',       icon: FileEdit       },
+      { label: 'Review Answers',       to: '/module1/answer-key',   icon: FileText       },
       { label: 'Export',               to: '/module1/blueprint',    icon: Download       },
     ],
   },
