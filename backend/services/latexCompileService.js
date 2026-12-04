@@ -12,8 +12,8 @@ const execFileAsync = promisify(execFile);
 const LATEX_ONLINE_URL = process.env.LATEX_COMPILE_URL || 'https://latexonline.cc/compile';
 const LATEX_COMPILE_MODE = (process.env.LATEX_COMPILE_MODE || 'online').toLowerCase();
 
-/** Keep GET URLs short enough for proxies; larger documents compile from Cloudinary. */
-const INLINE_URL_CHAR_LIMIT = 4_000;
+/** Leave room for Axios query encoding and proxies with a 4 KB request-line limit. */
+const INLINE_URL_CHAR_LIMIT = 2_000;
 
 const TECTONIC_CANDIDATES = [
   process.env.TECTONIC_PATH,
@@ -80,12 +80,20 @@ const compileLatexOnline = async (texContent, basename) => {
       params.url = uploaded.secure_url;
     }
 
-    const response = await axios.get(LATEX_ONLINE_URL, {
-      params,
+    const request = (requestParams) => axios.get(LATEX_ONLINE_URL, {
+      params: requestParams,
       responseType: 'arraybuffer',
       timeout: 120_000,
       validateStatus: () => true,
     });
+    let response = await request(params);
+
+    // A proxy can enforce a smaller URL limit than ours. Retry through a
+    // short Cloudinary URL before treating an HTTP 414 as a compiler failure.
+    if (response.status === 414 && params.text) {
+      uploaded = await uploadTexForCompile(texContent, basename);
+      response = await request({ command: 'pdflatex', url: uploaded.secure_url });
+    }
 
     if (response.status >= 400 || !isPdfBuffer(response.data)) {
       const detail = Buffer.from(response.data || '').toString('utf8').slice(0, 600);
