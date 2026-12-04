@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useState, useEffect, useRef } from 'react';
+import { useParams, useNavigate, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   ArrowLeft, FileText, Target,
@@ -52,6 +52,8 @@ function InfoRow({ label, value }) {
 export default function SessionDetails() {
   const { id } = useParams();
   const navigate = useNavigate();
+  const { hash } = useLocation();
+  const exportRef = useRef(null);
 
   const examSessions        = useAppStore((s) => s.examSessions);
   const getSessionById      = useAppStore((s) => s.getSessionById);
@@ -61,9 +63,9 @@ export default function SessionDetails() {
 
   const session  = examSessions.find((s) => s.id === id) || getSessionById(id);
 
-  const [modelAnswers, setModelAnswers] = useState(null);
-  const [loadingSession, setLoadingSession] = useState(true);
-  const [loadedSessionId, setLoadedSessionId] = useState(null);
+  const [modelAnswers, setModelAnswers] = useState(() => getSessionById(id)?.sessionQuestions || null);
+  const [loadingSession, setLoadingSession] = useState(() => !getSessionById(id));
+  const [loadedSessionId, setLoadedSessionId] = useState(() => getSessionById(id) ? id : null);
   const [exportError, setExportError] = useState(null);
 
   const handleExportQuestionPaper = () => {
@@ -102,22 +104,17 @@ export default function SessionDetails() {
     if (!id) return;
     let cancelled = false;
     selectSession(id);
+    const cached = getSessionById(id);
+    setModelAnswers(cached?.sessionQuestions || null);
+    setLoadedSessionId(cached ? id : null);
+    setLoadingSession(!cached);
 
     const load = async () => {
-      setLoadingSession(true);
-      setModelAnswers(null);
-      await loadSessionsFromBackend();
-      if (cancelled) return;
-      const cached = getSessionById(id);
-      if (cached?.sessionQuestions?.length) {
-        setModelAnswers(cached.sessionQuestions);
-        setLoadedSessionId(id);
-        setLoadingSession(false);
-        return;
-      }
+      const sessionsRequest = loadSessionsFromBackend();
       const fetched = await fetchSessionById(id);
+      if (!fetched) await sessionsRequest;
       if (cancelled) return;
-      setModelAnswers(fetched?.sessionQuestions || []);
+      setModelAnswers(fetched?.sessionQuestions || cached?.sessionQuestions || []);
       setLoadedSessionId(id);
       setLoadingSession(false);
     };
@@ -125,6 +122,12 @@ export default function SessionDetails() {
     load();
     return () => { cancelled = true; };
   }, [id, fetchSessionById, getSessionById, loadSessionsFromBackend, selectSession]);
+
+  useEffect(() => {
+    if (hash === '#export' && !loadingSession && loadedSessionId === id) {
+      exportRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  }, [hash, id, loadingSession, loadedSessionId]);
 
   const topicRows = session ? deriveTopicsFromQuestions(modelAnswers || []) : [];
   const typeRows = session ? countQuestionsByType(modelAnswers || []) : [];
@@ -337,36 +340,38 @@ export default function SessionDetails() {
             </div>
 
             {/* ── Export Actions ── */}
-            <Card variant="accent">
-              <h3 className="text-sm font-bold text-slate-900">Export & Actions</h3>
-              <p className="mt-1 text-xs text-slate-500">Download the question paper and answer key, or proceed to evaluation.</p>
-              {exportError && (
-                <p className="mt-2 text-xs text-rose-600">{exportError}</p>
-              )}
-              <div className="mt-4 flex flex-wrap gap-3">
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  icon={<Download className="h-4 w-4" />}
-                  onClick={handleExportQuestionPaper}
-                  disabled={!modelAnswers?.length}
-                >
-                  Export Question Paper PDF
-                </Button>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  icon={<Download className="h-4 w-4" />}
-                  onClick={handleExportAnswerKey}
-                  disabled={!modelAnswers?.length}
-                >
-                  Export Answer Key PDF
-                </Button>
-                <Button to="/module2/upload" size="sm" icon={<BarChart3 className="h-4 w-4" />}>
-                  Evaluate Answer Sheets
-                </Button>
-              </div>
-            </Card>
+            <div id="export" ref={exportRef} className="scroll-mt-24">
+              <Card variant="accent">
+                <h3 className="text-sm font-bold text-slate-900">Export & Actions</h3>
+                <p className="mt-1 text-xs text-slate-500">Download the question paper and answer key, or proceed to evaluation.</p>
+                {exportError && (
+                  <p className="mt-2 text-xs text-rose-600">{exportError}</p>
+                )}
+                <div className="mt-4 flex flex-wrap gap-3">
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    icon={<Download className="h-4 w-4" />}
+                    onClick={handleExportQuestionPaper}
+                    disabled={!session.questionCount}
+                  >
+                    Export Question Paper PDF
+                  </Button>
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    icon={<Download className="h-4 w-4" />}
+                    onClick={handleExportAnswerKey}
+                    disabled={!session.questionCount}
+                  >
+                    Export Answer Key PDF
+                  </Button>
+                  <Button to="/module2/upload" size="sm" icon={<BarChart3 className="h-4 w-4" />}>
+                    Evaluate Answer Sheets
+                  </Button>
+                </div>
+              </Card>
+            </div>
           </div>
         </div>
       </PageContainer>

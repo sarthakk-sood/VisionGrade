@@ -1,4 +1,4 @@
-import { NavLink } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   LayoutDashboard, ClipboardList, UploadCloud,
@@ -48,6 +48,7 @@ const sections = [
 ];
 
 export default function Sidebar() {
+  const { pathname } = useLocation();
   const examSessions = useAppStore((s) => s.examSessions);
   const selectedSessionId = useAppStore((s) => s.selectedSessionId);
   const activeSession = examSessions.find((session) => session.id === selectedSessionId);
@@ -81,10 +82,13 @@ export default function Sidebar() {
             <div className="space-y-0.5">
               {section.items.map((item) => {
                 const Icon = item.icon;
+                const destination = item.to === '/module1/blueprint' && activeSession && !pathname.startsWith('/module1/')
+                  ? `/session/${activeSession.id}#export`
+                  : item.to;
                 return (
                   <NavLink
                     key={item.to}
-                    to={item.to}
+                    to={destination}
                     className={({ isActive }) =>
                       [
                         'flex items-center gap-2.5 rounded-xl px-3 py-1 text-xs font-medium transition-all duration-200',

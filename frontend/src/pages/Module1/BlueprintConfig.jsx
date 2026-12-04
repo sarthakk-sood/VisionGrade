@@ -87,6 +87,7 @@ export default function BlueprintConfig() {
 
   const selectedTopics = topics.filter((topic) => topic.isSelected === true && Number(topic.marks) > 0);
   const totalMarks = examInfo.totalMarks || selectedTopics.reduce((sum, topic) => sum + Number(topic.marks), 0);
+  const topicPercent = (marks) => totalMarks > 0 ? Math.round((Number(marks) / totalMarks) * 100) : 0;
   const { mcq: mcqCount, short: shortCount, fill: fillCount } = countByType(questions);
   const easy       = questions.filter((q) => q.difficulty === 'Easy').length;
   const medium     = questions.filter((q) => q.difficulty === 'Medium').length;
@@ -131,7 +132,7 @@ export default function BlueprintConfig() {
                   <div className="mt-4 space-y-4">
                     {selectedTopics.map((t, i) => {
                       const dot = DOT_COLORS[i % DOT_COLORS.length];
-                      const weight = t.weightage ?? (totalMarks ? Math.round(((t.marks || 0) / totalMarks) * 100) : 0);
+                      const weight = topicPercent(t.marks);
                       return (
                         <div key={t.id}>
                           <div className="mb-1.5 flex items-center justify-between gap-2">
@@ -203,7 +204,7 @@ export default function BlueprintConfig() {
                   <h3 className="mt-1 text-base font-bold text-slate-900">Marks per Topic</h3>
                   <div className="mt-4 space-y-3">
                     {selectedTopics.map((t) => {
-                      const pct = Math.round((t.marks / (totalMarks || 100)) * 100);
+                      const pct = topicPercent(t.marks);
                       return (
                         <div key={t.id}>
                           <div className="mb-1 flex justify-between text-xs">
