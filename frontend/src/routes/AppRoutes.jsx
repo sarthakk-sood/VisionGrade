@@ -1,6 +1,7 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
 import LoginPage          from '../pages/LoginPage';
 import SignupPage         from '../pages/SignupPage';
+import LandingPage        from '../pages/LandingPage';
 import DashboardPage      from '../pages/DashboardPage';
 import SessionsPage       from '../pages/SessionsPage';
 import SessionDetails     from '../pages/SessionDetails';
@@ -35,8 +36,7 @@ function ProtectedRoute({ element }) {
 export default function AppRoutes() {
   return (
     <Routes>
-      {/* Root — always goes to login (or dashboard if already in) */}
-      <Route path="/" element={<Navigate to="/login" replace />} />
+      <Route path="/" element={<LandingPage />} />
 
       {/* Auth — only visible when NOT logged in */}
       <Route path="/login"    element={<PublicOnlyRoute element={<LoginPage />} />} />

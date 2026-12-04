@@ -20,7 +20,7 @@ const sections = [
   {
     heading: 'Overview',
     items: [
-      { label: 'Home',           to: '/dashboard',            icon: Home },
+      { label: 'Home',           to: '/',                     icon: Home },
       { label: 'Dashboard',      to: '/dashboard',            icon: LayoutDashboard },
       { label: 'Sessions',       to: '/sessions',             icon: FileText },
     ],
