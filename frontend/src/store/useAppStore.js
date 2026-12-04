@@ -111,6 +111,41 @@ const mapApiSession = (s, questions = null) => {
   };
 };
 
+const sessionCacheKey = () => {
+  try {
+    const teacher = JSON.parse(localStorage.getItem('vg_user') || 'null');
+    return teacher?.id ? `vg_sessions_${teacher.id}` : null;
+  } catch {
+    return null;
+  }
+};
+
+const loadCachedSessions = () => {
+  const key = sessionCacheKey();
+  if (!key) return [];
+  try {
+    const sessions = JSON.parse(localStorage.getItem(key) || '[]');
+    return Array.isArray(sessions) ? sessions.filter((session) => session?.id) : [];
+  } catch {
+    return [];
+  }
+};
+
+const saveCachedSessions = (sessions) => {
+  const key = sessionCacheKey();
+  if (!key) return;
+  try {
+    localStorage.setItem(key, JSON.stringify(sessions));
+  } catch {
+    // Keep the export summary available even if full answer keys exceed storage quota.
+    try {
+      localStorage.setItem(key, JSON.stringify(sessions.map(({ sessionQuestions, ...session }) => session)));
+    } catch {
+      // Storage may be disabled. The server remains the source of truth.
+    }
+  }
+};
+
 const persistWorkflow = (state) => {
   if (state.projectId) localStorage.setItem('vg_projectId', state.projectId);
   else localStorage.removeItem('vg_projectId');
@@ -125,7 +160,7 @@ let sessionsRequestId = 0;
 export const useAppStore = create((set, get) => ({
   user: defaultUser,
 
-  examSessions: [],
+  examSessions: loadCachedSessions(),
   studentEvaluations: [],
   flaggedResponsesData: [],
   selectedSessionId: localStorage.getItem('vg_session_id') || null,
@@ -202,7 +237,17 @@ export const useAppStore = create((set, get) => ({
     });
   },
 
-  setUser:    (user)    => set({ user }),
+  setUser: (user) => {
+    if (get().user?.email === user?.email) {
+      set({ user });
+      return;
+    }
+    sessionsRequestId += 1;
+    const cached = loadCachedSessions();
+    const selectedId = cached.some((session) => session.id === localStorage.getItem('vg_session_id'))
+      ? localStorage.getItem('vg_session_id') : cached[0]?.id || null;
+    set({ user, examSessions: cached, selectedSessionId: selectedId, sessionsLoading: false });
+  },
 
   logout: () => {
     sessionsRequestId += 1;
@@ -822,16 +867,20 @@ export const useAppStore = create((set, get) => ({
       const s = data.session;
       const mapped = mapApiSession(s, s.questions);
       get().selectSession(s.id);
-      set((state) => ({
-        finalizedSessionId: s.id,
-        finalizeLoading:    false,
-        examSessions: [
+      set((state) => {
+        const examSessions = [
           mapped,
           ...state.examSessions.filter(
             (es) => es.id !== s.id && es.projectId !== s.projectId
           ),
-        ],
-      }));
+        ];
+        saveCachedSessions(examSessions);
+        return {
+          finalizedSessionId: s.id,
+          finalizeLoading:    false,
+          examSessions,
+        };
+      });
       get().completeM1Step(6);
       return s;
     } catch (err) {
@@ -852,13 +901,15 @@ export const useAppStore = create((set, get) => ({
       if (get().selectedSessionId !== sessionId) return mapped;
       set((state) => {
         const previous = state.examSessions.find((es) => es.id === mapped.id);
-        return { examSessions: [
+        const examSessions = [
           { ...mapped, studentsEvaluated: previous?.studentsEvaluated ?? mapped.studentsEvaluated,
             pendingSheets: previous?.pendingSheets ?? mapped.pendingSheets,
             avgScore: previous?.avgScore ?? mapped.avgScore,
             evaluationDate: previous?.evaluationDate ?? mapped.evaluationDate },
           ...state.examSessions.filter((es) => es.id !== mapped.id),
-        ] };
+        ];
+        saveCachedSessions(examSessions);
+        return { examSessions };
       });
       return mapped;
     } catch {
@@ -876,8 +927,8 @@ export const useAppStore = create((set, get) => ({
       const currentId = get().selectedSessionId;
       const nextId = mapped.some((session) => session.id === currentId) ? currentId : mapped[0]?.id || null;
       if (nextId !== currentId) get().selectSession(nextId);
-      set((state) => ({ sessionsLoading: false,
-        examSessions: mapped.map((session) => {
+      set((state) => {
+        const examSessions = mapped.map((session) => {
           const previous = state.examSessions.find((item) => item.id === session.id);
           return { ...session,
             sessionQuestions: previous?.sessionQuestions || session.sessionQuestions,
@@ -886,8 +937,10 @@ export const useAppStore = create((set, get) => ({
             avgScore: previous?.avgScore ?? session.avgScore,
             evaluationDate: previous?.evaluationDate ?? session.evaluationDate,
           };
-        }),
-      }));
+        });
+        saveCachedSessions(examSessions);
+        return { sessionsLoading: false, examSessions };
+      });
       get().loadEvaluationOverview();
       return mapped;
     } catch {

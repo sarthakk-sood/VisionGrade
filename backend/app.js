@@ -50,6 +50,8 @@ app.use(express.urlencoded({ extended: true, limit: '1mb' }));
 
 // ── Logging ───────────────────────────────────────────────────────────────────
 if (process.env.NODE_ENV !== 'test') {
+  // Download URLs carry a JWT query parameter; log only the path.
+  morgan.token('url', (req) => req.path);
   app.use(morgan('dev'));
 }
 

@@ -1,7 +1,7 @@
 const OpenAI = require('openai');
 const { GoogleGenAI } = require('@google/genai');
 const {
-  GEMINI_MODELS, getOpenRouter, hasOpenRouter, OPENROUTER_VISION_MODELS,
+  GEMINI_MODELS, GROQ_VISION_MODEL, getOpenRouter, hasOpenRouter, OPENROUTER_VISION_MODELS,
   extractChatContent, parseJsonFromLlm,
 } = require('../utils/llmUtils');
 const { prepareVisionFallback } = require('./pdfVisionService');
@@ -68,7 +68,7 @@ const detectStudentIdentity = async (media) => {
   if (process.env.GROQ_API_KEY) {
     try {
       const groq = new OpenAI({ apiKey: process.env.GROQ_API_KEY, baseURL: 'https://api.groq.com/openai/v1' });
-      return await detectWithChatVision(groq, [process.env.GROQ_VISION_MODEL || 'meta-llama/llama-4-scout-17b-16e-instruct'], media);
+      return await detectWithChatVision(groq, [GROQ_VISION_MODEL], media);
     } catch (error) { console.warn('[studentIdentityService] Secondary detection failed:', error.message); }
   }
   if (hasOpenRouter()) {

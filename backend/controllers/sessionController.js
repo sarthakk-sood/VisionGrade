@@ -6,6 +6,7 @@ const { generateModelAnswers } = require('../services/answerGenerationService');
 const { validateAnswer, validateAnswerKey, applyDraft, mcqLetter } = require('../utils/answerKey');
 const { buildQuestionPaperLatex, buildAnswerKeyLatex } = require('../services/latexExportService');
 const { compileLatexToPdf } = require('../services/latexCompileService');
+const { buildQuestionPaperPdfFallback } = require('../services/questionPaperPdfFallback');
 const { sanitizeFilename } = require('../utils/latexEscape');
 
 const VALID_SESSION_DIFFICULTY = ['Easy', 'Medium', 'Hard'];
@@ -46,10 +47,17 @@ const loadOwnedSession = async (sessionId, teacherId) => {
   return session;
 };
 
-const sendPdfExport = async (res, session, texBuilder, suffix) => {
+const sendPdfExport = async (res, session, texBuilder, suffix, fallback) => {
   const tex = texBuilder(session);
   const base = sanitizeFilename(`${session.examTitle || 'exam'}-${suffix}`);
-  const pdf = await compileLatexToPdf(tex, base);
+  let pdf;
+  try {
+    pdf = await compileLatexToPdf(tex, base);
+  } catch (err) {
+    if (!fallback) throw err;
+    console.error(`[sessionController] ${suffix} LaTeX compilation failed; using PDF fallback:`, err);
+    pdf = await fallback(session);
+  }
   const filename = `${base}.pdf`;
 
   res.setHeader('Content-Type', 'application/pdf');
@@ -409,7 +417,7 @@ const getSession = async (req, res, next) => {
 const exportQuestionPaper = async (req, res, next) => {
   try {
     const session = await loadOwnedSession(req.params.sessionId, req.teacher._id);
-    await sendPdfExport(res, session, buildQuestionPaperLatex, 'question-paper');
+    await sendPdfExport(res, session, buildQuestionPaperLatex, 'question-paper', buildQuestionPaperPdfFallback);
   } catch (err) {
     if (err.statusCode) return res.status(err.statusCode).json({ success: false, error: err.message });
     next(err);

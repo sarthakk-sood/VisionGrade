@@ -1,4 +1,4 @@
-import { NavLink } from 'react-router-dom';
+import { NavLink, useLocation } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import {
   LayoutDashboard, ClipboardList, UploadCloud,
@@ -20,7 +20,7 @@ const sections = [
   {
     heading: 'Overview',
     items: [
-      { label: 'Home',           to: '/dashboard',            icon: Home },
+      { label: 'Home',           to: '/',                     icon: Home },
       { label: 'Dashboard',      to: '/dashboard',            icon: LayoutDashboard },
       { label: 'Sessions',       to: '/sessions',             icon: FileText },
     ],
@@ -33,6 +33,7 @@ const sections = [
       { label: 'Topics & Weightage',   to: '/module1/topics',       icon: PieChart       },
       { label: 'Generate Questions',   to: '/module1/generate',     icon: BrainCircuit   },
       { label: 'Review Questions',     to: '/module1/review',       icon: FileEdit       },
+      { label: 'Review Answers',       to: '/module1/answer-key',   icon: FileText       },
       { label: 'Export',               to: '/module1/blueprint',    icon: Download       },
     ],
   },
@@ -48,6 +49,7 @@ const sections = [
 ];
 
 export default function Sidebar() {
+  const { pathname } = useLocation();
   const examSessions = useAppStore((s) => s.examSessions);
   const selectedSessionId = useAppStore((s) => s.selectedSessionId);
   const activeSession = examSessions.find((session) => session.id === selectedSessionId);
@@ -81,10 +83,13 @@ export default function Sidebar() {
             <div className="space-y-0.5">
               {section.items.map((item) => {
                 const Icon = item.icon;
+                const destination = item.to === '/module1/blueprint' && activeSession && !pathname.startsWith('/module1/')
+                  ? `/session/${activeSession.id}#export`
+                  : item.to;
                 return (
                   <NavLink
                     key={item.to}
-                    to={item.to}
+                    to={destination}
                     className={({ isActive }) =>
                       [
                         'flex items-center gap-2.5 rounded-xl px-3 py-1 text-xs font-medium transition-all duration-200',

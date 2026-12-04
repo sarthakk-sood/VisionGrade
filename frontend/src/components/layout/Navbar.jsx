@@ -82,7 +82,7 @@ export default function Navbar() {
     >
       <div className="mx-auto flex w-full max-w-7xl items-center justify-between gap-4 px-4 py-3 sm:px-6 lg:px-8">
 
-        <Link to="/dashboard" className="flex shrink-0 items-center gap-2.5">
+        <Link to="/" aria-label="VisionGrade home" className="flex shrink-0 items-center gap-2.5">
           <span className="grid h-9 w-9 place-items-center rounded-xl border border-blue-200 bg-blue-50 text-blue-600 shadow-sm">
             <Sparkles className="h-4 w-4" />
           </span>

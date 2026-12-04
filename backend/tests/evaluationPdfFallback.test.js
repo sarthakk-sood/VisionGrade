@@ -7,8 +7,10 @@ jest.mock('../services/pdfVisionService', () => ({ prepareVisionFallback: mockPr
 
 const oldGemini = process.env.GEMINI_API_KEY;
 const oldGroq = process.env.GROQ_API_KEY;
+const oldOpenRouter = process.env.OPENROUTER_API_KEY;
 process.env.GEMINI_API_KEY = 'unit-test-gemini';
 process.env.GROQ_API_KEY = 'unit-test-groq';
+process.env.OPENROUTER_API_KEY = 'unit-test-openrouter';
 const { evaluateAnswerSheet, visionContent } = require('../services/evaluationService');
 
 afterAll(() => {
@@ -16,6 +18,8 @@ afterAll(() => {
   else process.env.GEMINI_API_KEY = oldGemini;
   if (oldGroq === undefined) delete process.env.GROQ_API_KEY;
   else process.env.GROQ_API_KEY = oldGroq;
+  if (oldOpenRouter === undefined) delete process.env.OPENROUTER_API_KEY;
+  else process.env.OPENROUTER_API_KEY = oldOpenRouter;
 });
 
 const question = { questionNumber: 1, questionText: 'Select the correct option', type: 'MCQ', marks: 1,
@@ -42,11 +46,24 @@ test('PDF falls back to every rendered page in order when Gemini fails', async (
   const report = await evaluateAnswerSheet({ questions: [question], examInfo: { examTitle: 'Exam', totalMarks: 1 }, sheetMedia: media });
   expect(report.marksObtained).toBe(1);
   expect(mockPrepare).toHaveBeenCalledWith(media);
+  expect(mockGroqCreate.mock.calls[0][0].model).toBe('qwen/qwen3.8-27b');
   const content = mockGroqCreate.mock.calls[0][0].messages[0].content;
   expect(content.filter((part) => part.type === 'image_url').map((part) => part.image_url.url))
     .toEqual(['data:image/png;base64,page-one', 'data:image/png;base64,page-two']);
   expect(content.filter((part) => part.type === 'text').slice(1).map((part) => part.text))
     .toEqual(['Page 1 of 2', 'Page 2 of 2']);
+});
+
+test('PDFs over Groq image limit fall through to OpenRouter with all pages', async () => {
+  mockPrepare.mockResolvedValue({ images: Array.from({ length: 4 }, (_, index) => ({
+    mimeType: 'image/png', base64: `page-${index + 1}`, pageNumber: index + 1,
+  })) });
+  const report = await evaluateAnswerSheet({ questions: [question], examInfo: {},
+    sheetMedia: { mimeType: 'application/pdf', base64: 'cGRm' } });
+  expect(report.marksObtained).toBe(1);
+  const request = mockGroqCreate.mock.calls[0][0];
+  expect(request.model).toBe('nvidia/nemotron-3.5-super-vl:free');
+  expect(request.messages[0].content.filter((part) => part.type === 'image_url')).toHaveLength(4);
 });
 
 test('failed page conversion cannot produce a successful evaluation', async () => {
